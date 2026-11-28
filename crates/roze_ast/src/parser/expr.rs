@@ -6,6 +6,7 @@ use crate::{
 use TokenKind::*;
 use roze_lexer::TokenKind;
 use roze_span::{Span, Symbol};
+use thin_vec::ThinVec;
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Prec {
@@ -38,6 +39,10 @@ impl Prec {
 }
 
 impl Parser<'_> {
+    fn parse_exprs_tup(&mut self) -> ThinVec<Expr> {
+        self.parse_surrounded(Comma, RParen, Self::parse_expr).0
+    }
+
     pub(crate) fn parse_lhs_expr(&mut self) -> Expr {
         let token = self.token();
 
@@ -88,6 +93,10 @@ impl Parser<'_> {
                     For => ExprKind::For(self.parse_for_loop_body(label).into()),
                     k => panic!("Expected a loop expression. Found token: {k}"),
                 }
+            }
+            LParen => {
+                self.advance();
+                ExprKind::Tup(self.parse_exprs_tup())
             }
             For => {
                 self.advance();
@@ -181,7 +190,7 @@ impl Parser<'_> {
                     };
                 }
                 LParen => {
-                    let (args, _) = self.parse_surrounded(Comma, RParen, Self::parse_expr);
+                    let args = self.parse_exprs_tup();
                     lhs = Expr {
                         kind: ExprKind::Call(lhs.into(), args),
                         span: self.record_span(start),
@@ -315,6 +324,29 @@ impl Parser<'_> {
 mod tests {
     use crate::{Parser, humanize::Human, tree};
     use pretty_assertions::assert_str_eq;
+
+    #[test]
+    fn parse_tup() {
+        let mut parser = Parser::new("(1, 2,); (1)");
+        assert_str_eq!(
+            tree! {
+                Tup {
+                    1
+                    2
+                }
+            },
+            parser.parse_expr().to_human_default(),
+        );
+        parser.advance();
+        assert_str_eq!(
+            tree! {
+                Tup {
+                    1
+                }
+            },
+            parser.parse_expr().to_human_default(),
+        )
+    }
 
     #[test]
     fn parse_ranges() {
