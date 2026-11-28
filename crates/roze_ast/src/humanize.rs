@@ -292,6 +292,7 @@ fn expr<S: Spacer>(f: &mut Formatter, c: S, e: &Expr) -> FResult {
 
             Ok(())
         }),
+        ExprKind::Unit => f.write_str("Unit"),
         ExprKind::Call(callee, args) => blk(f, c, "Call", |f, c| {
             expr(f, c, callee)?;
             for arg in args {
