@@ -141,7 +141,7 @@ fn stmt<S: Spacer>(f: &mut Formatter, c: S, stmt: &Stmt) -> FResult {
     }
 }
 
-fn items_blk<S: Spacer>(f: &mut Formatter, c: S, b: &Block) -> FResult {
+fn stmt_blk<S: Spacer>(f: &mut Formatter, c: S, b: &Block) -> FResult {
     blk(f, c, "Block", move |f, c| {
         if b.stmts.len() == 0 {
             return Ok(());
@@ -258,14 +258,16 @@ fn expr<S: Spacer>(f: &mut Formatter, c: S, e: &Expr) -> FResult {
 
             Ok(())
         }),
-        ExprKind::If(if_expr) => blk(f, c, "If", |f, c| {
-            expr(f, c, &if_expr.cond)?;
+        ExprKind::Block(blk_expr) => stmt_blk(f, c, blk_expr),
+        ExprKind::If(cond, cond_blk, else_expr) => blk(f, c, "If", |f, c| {
+            expr(f, c, cond)?;
             c.nl(f)?;
 
-            items_blk(f, c, &if_expr.blk)?;
+            stmt_blk(f, c, cond_blk)?;
 
-            if let Some(else_blk) = &if_expr.else_blk {
-                items_blk(f, c, else_blk)?;
+            if let Some(else_expr) = &else_expr {
+                c.nl(f)?;
+                expr(f, c, else_expr)?;
             }
 
             Ok(())
@@ -279,7 +281,7 @@ fn expr<S: Spacer>(f: &mut Formatter, c: S, e: &Expr) -> FResult {
             c.nl(f)?;
             expr(f, c, &loop_expr.iter)?;
             c.nl(f)?;
-            items_blk(f, c, &loop_expr.blk)?;
+            stmt_blk(f, c, &loop_expr.blk)?;
             Ok(())
         }),
         ExprKind::Tup(expressions) => blk(f, c, "Tup", |f, c| {

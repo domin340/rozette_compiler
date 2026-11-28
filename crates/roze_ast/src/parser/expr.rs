@@ -1,6 +1,6 @@
 use crate::{
     BinOp, CompoundOp, Expr, ExprKind, Lit, UnaryOp,
-    ast_decl::{ForLoop, Ident, If, Label, RangeKind},
+    ast_decl::{ForLoop, Ident, Label, RangeKind},
     parser::Parser,
 };
 use TokenKind::*;
@@ -71,20 +71,16 @@ impl Parser<'_> {
                 let cond = Box::new(self.parse_expr());
                 let blk = self.parse_stmt_block();
 
-                let else_blk = if self.check(Else) {
-                    Some(self.parse_stmt_block())
+                let else_expr = if self.check(Else) {
+                    Some(Box::new(self.parse_expr()))
                 } else {
                     None
                 };
 
-                let if_expr = If {
-                    cond,
-                    blk,
-                    else_blk,
-                };
-
-                ExprKind::If(if_expr.into())
+                ExprKind::If(cond.into(), blk.into(), else_expr.into())
             }
+            // rn, assume it's a block
+            LCurly => ExprKind::Block(self.parse_stmt_block()),
             Lifetime { invalid: _ } => {
                 let label = self.try_parse_label();
                 self.expect(Colon); // alone lifetime is invalid
@@ -353,6 +349,41 @@ mod tests {
         );
         parser.advance();
         assert_str_eq!(tree!(Unit), parser.parse_expr().to_human_default())
+    }
+
+    #[test]
+    fn parse_if() {
+        let mut parser = Parser::new("if true { 1 + 2 } else if 3 { 4 } else { 5 }");
+        assert_str_eq!(
+            tree! {
+                If {
+                    true
+                    Block {
+                        Expr {
+                            Binary {
+                                1
+                                Add
+                                2
+                            }
+                        }
+                    }
+                    If {
+                        3
+                        Block {
+                            Expr {
+                                4
+                            }
+                        }
+                        Block {
+                            Expr {
+                                5
+                            }
+                        }
+                    }
+                }
+            },
+            parser.parse_expr().to_human_default()
+        );
     }
 
     #[test]
