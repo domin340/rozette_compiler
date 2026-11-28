@@ -39,7 +39,7 @@ impl Prec {
 }
 
 impl Parser<'_> {
-    fn parse_exprs_tup(&mut self) -> ThinVec<Expr> {
+    fn parse_tupled_exprs(&mut self) -> ThinVec<Expr> {
         self.parse_surrounded(Comma, RParen, Self::parse_expr)
     }
 
@@ -99,7 +99,7 @@ impl Parser<'_> {
                 if self.check(RParen) {
                     ExprKind::Unit
                 } else {
-                    ExprKind::Tup(self.parse_exprs_tup())
+                    ExprKind::Tup(self.parse_tupled_exprs())
                 }
             }
             For => {
@@ -194,7 +194,7 @@ impl Parser<'_> {
                     };
                 }
                 LParen => {
-                    let args = self.parse_exprs_tup();
+                    let args = self.parse_tupled_exprs();
                     lhs = Expr {
                         kind: ExprKind::Call(lhs.into(), args),
                         span: self.record_span(start),
