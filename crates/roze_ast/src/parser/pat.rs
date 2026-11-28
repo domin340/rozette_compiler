@@ -36,7 +36,7 @@ impl Parser<'_> {
 
     fn parse_tupled_types(&mut self) -> ThinVec<TyPat> {
         debug_assert_eq!(self.prev.kind, LParen);
-        self.parse_surrounded(Comma, RParen, Self::parse_ty_pat)
+        self.parse_terminated(Comma, RParen, Self::parse_ty_pat)
     }
 
     pub(crate) fn parse_ty_pat(&mut self) -> TyPat {

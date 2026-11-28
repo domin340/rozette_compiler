@@ -81,7 +81,7 @@ impl Parser<'_> {
             LCurly if trailing_colon => {
                 let start = self.prev.start; // ColonColon token
                 self.advance();
-                let items = self.parse_surrounded(Comma, RCurly, Self::parse_use_tree);
+                let items = self.parse_terminated(Comma, RCurly, Self::parse_use_tree);
                 Some(UseTreeSuf::Nested(items, self.record_span(start)))
             }
             k => {
@@ -258,7 +258,7 @@ impl Parser<'_> {
 
         // `x: number, y: number)`
         //                       ^ optionally a comma can appear making it trailing
-        let items = self.parse_surrounded(Comma, RParen, Self::parse_fn_param);
+        let items = self.parse_terminated(Comma, RParen, Self::parse_fn_param);
 
         Params {
             items,

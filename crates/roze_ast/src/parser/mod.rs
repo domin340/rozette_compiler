@@ -109,7 +109,7 @@ impl<'source> Parser<'source> {
         self.prev = self.stream.prev();
     }
 
-    pub(crate) fn parse_surrounded<T>(
+    pub(crate) fn parse_terminated<T>(
         &mut self,
         sep_token: TokenKind,
         close_token: TokenKind,
