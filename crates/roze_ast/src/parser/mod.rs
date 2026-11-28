@@ -114,21 +114,19 @@ impl<'source> Parser<'source> {
         sep_token: TokenKind,
         close_token: TokenKind,
         mut f: impl FnMut(&mut Self) -> T,
-    ) -> (ThinVec<T>, bool) {
+    ) -> ThinVec<T> {
         let mut v = ThinVec::new();
-        let mut trailing_comma = false;
 
         while !self.check(close_token) {
             v.push(f(self)); // parse and push the element to the thin_vec
-            trailing_comma = self.check(sep_token);
 
-            if !trailing_comma {
+            if !self.check(sep_token) {
                 self.expect(close_token);
                 break;
             }
         }
 
-        (v, trailing_comma)
+        v
     }
 }
 
