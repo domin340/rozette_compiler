@@ -5,6 +5,7 @@ use crate::{
 };
 use TokenKind::*;
 use roze_lexer::TokenKind;
+use thin_vec::ThinVec;
 
 impl Parser<'_> {
     pub(crate) fn parse_pat(&mut self) -> Pat {
@@ -33,6 +34,11 @@ impl Parser<'_> {
         }
     }
 
+    fn parse_tupled_types(&mut self) -> ThinVec<TyPat> {
+        debug_assert_eq!(self.prev.kind, LParen);
+        self.parse_surrounded(Comma, RParen, Self::parse_ty_pat)
+    }
+
     pub(crate) fn parse_ty_pat(&mut self) -> TyPat {
         let token = self.token();
 
@@ -47,8 +53,7 @@ impl Parser<'_> {
                 if self.check(RParen) {
                     TyPatKind::Unit
                 } else {
-                    // tuple
-                    todo!("type tuple hasn't been implemented")
+                    TyPatKind::Tup(self.parse_tupled_types())
                 }
             }
             k => {
