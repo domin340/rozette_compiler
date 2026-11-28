@@ -86,13 +86,6 @@ pub struct Item {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct If {
-    pub cond: Box<Expr>,
-    pub blk: Block,
-    pub else_blk: Option<Block>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ForLoop {
     pub label: Option<Label>,
     pub pat: Box<Pat>,
@@ -120,10 +113,12 @@ pub enum ExprKind {
     /// (`my_expr as any`)
     Cast(Box<Expr>, Box<TyPat>),
     Range(Option<Box<Expr>>, Option<Box<Expr>>, RangeKind),
-    If(Box<If>),
+    If(Box<Expr>, Box<Block>, Option<Box<Expr>>),
     For(Box<ForLoop>),
     /// `(<expr>*)`
     Tup(ThinVec<Expr>),
+    /// `{ let a = 10; }`
+    Block(Block),
     /// `()`
     Unit,
     /// ```txt
