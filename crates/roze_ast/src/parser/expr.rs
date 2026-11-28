@@ -351,7 +351,6 @@ mod tests {
     #[test]
     fn parse_ranges() {
         let mut parser = Parser::new("1..1 1..=1 1..; ..1; ..=1; ..");
-
         assert_str_eq!(
             tree! {
                 Range {
@@ -362,7 +361,6 @@ mod tests {
             },
             parser.parse_expr().to_human_default(),
         );
-
         assert_str_eq!(
             tree! {
                 Range {
@@ -373,7 +371,6 @@ mod tests {
             },
             parser.parse_expr().to_human_default(),
         );
-
         assert_str_eq!(
             tree! {
                 Range {
@@ -384,7 +381,6 @@ mod tests {
             parser.parse_expr().to_human_default(),
         );
         parser.advance(); // Semi
-
         assert_str_eq!(
             tree! {
                 Range {
@@ -395,7 +391,6 @@ mod tests {
             parser.parse_expr().to_human_default(),
         );
         parser.advance(); // Semi
-
         assert_str_eq!(
             tree! {
                 Range {
@@ -406,7 +401,6 @@ mod tests {
             parser.parse_expr().to_human_default(),
         );
         parser.advance();
-
         assert_str_eq!(
             tree! {
                 Range {
@@ -420,7 +414,6 @@ mod tests {
     #[test]
     fn parse_labeled_for_break_continue() {
         let mut parser = Parser::new("'label: for a in b {break 'label 10; continue 'label}");
-
         assert_str_eq!(
             tree! {
                 For {
@@ -500,7 +493,6 @@ mod tests {
     #[test]
     fn parse_return_expr() {
         let mut parser = Parser::new("return 10 return");
-
         assert_str_eq!(
             tree! {
                 Ret {
@@ -509,7 +501,6 @@ mod tests {
             },
             parser.parse_expr().to_human_default(),
         );
-
         assert_str_eq!(
             tree! {
                 Ret
@@ -570,7 +561,6 @@ mod tests {
     #[test]
     fn parse_binary_expressions() {
         let mut parser = Parser::new("10 + -10 * 2 + 2");
-
         assert_str_eq!(
             tree! {
                 Binary {
