@@ -40,7 +40,7 @@ impl Prec {
 
 impl Parser<'_> {
     fn parse_exprs_tup(&mut self) -> ThinVec<Expr> {
-        self.parse_surrounded(Comma, RParen, Self::parse_expr).0
+        self.parse_surrounded(Comma, RParen, Self::parse_expr)
     }
 
     pub(crate) fn parse_lhs_expr(&mut self) -> Expr {
@@ -96,7 +96,11 @@ impl Parser<'_> {
             }
             LParen => {
                 self.advance();
-                ExprKind::Tup(self.parse_exprs_tup())
+                if self.check(RParen) {
+                    ExprKind::Unit
+                } else {
+                    ExprKind::Tup(self.parse_exprs_tup())
+                }
             }
             For => {
                 self.advance();
@@ -327,7 +331,7 @@ mod tests {
 
     #[test]
     fn parse_tup() {
-        let mut parser = Parser::new("(1, 2,); (1)");
+        let mut parser = Parser::new("(1, 2,); (1); ()");
         assert_str_eq!(
             tree! {
                 Tup {
@@ -345,7 +349,9 @@ mod tests {
                 }
             },
             parser.parse_expr().to_human_default(),
-        )
+        );
+        parser.advance();
+        assert_str_eq!(tree!(Unit), parser.parse_expr().to_human_default())
     }
 
     #[test]
