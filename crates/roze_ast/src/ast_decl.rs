@@ -122,7 +122,10 @@ pub enum ExprKind {
     Range(Option<Box<Expr>>, Option<Box<Expr>>, RangeKind),
     If(Box<If>),
     For(Box<ForLoop>),
+    /// `(<expr>*)`
     Tup(ThinVec<Expr>),
+    /// `()`
+    Unit,
     /// ```txt
     /// print("hello world!", "next")
     /// ^     ^               ^ second param in vec
@@ -174,6 +177,7 @@ pub enum TyPatKind {
     Path(Path),
     /// `!`
     Never,
+    Tup(ThinVec<TyPat>),
     /// `()`
     Unit,
 }
