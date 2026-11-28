@@ -40,6 +40,7 @@ impl Prec {
 
 impl Parser<'_> {
     fn parse_tupled_exprs(&mut self) -> ThinVec<Expr> {
+        debug_assert_eq!(self.prev.kind, LParen);
         self.parse_surrounded(Comma, RParen, Self::parse_expr)
     }
 
