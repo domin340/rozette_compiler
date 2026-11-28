@@ -71,7 +71,7 @@ Source: `examples/02_functions.roze`
 - [~] function return types
   - [x] never and unit types
   - [x] path types
-  - [ ] tuple types
+  - [x] tuple types
 - [x] block bodies
 - [x] implicit and explicit return expressions
 - [x] function calls and argument lists
