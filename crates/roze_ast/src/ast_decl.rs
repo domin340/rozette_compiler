@@ -61,6 +61,8 @@ pub struct PathSeg {
     pub span: Span,
 }
 
+/// NOTE: Worth taking into possibility this could be just represented as:
+///       ThinVec<PathSeg>. In turn making it just 8 bytes and easier to iterate over.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Path {
     Simple(Ident),
