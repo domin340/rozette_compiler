@@ -122,6 +122,7 @@ pub enum ExprKind {
     Range(Option<Box<Expr>>, Option<Box<Expr>>, RangeKind),
     If(Box<If>),
     For(Box<ForLoop>),
+    Tup(ThinVec<Expr>),
     /// ```txt
     /// print("hello world!", "next")
     /// ^     ^               ^ second param in vec

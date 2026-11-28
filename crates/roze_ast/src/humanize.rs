@@ -282,6 +282,16 @@ fn expr<S: Spacer>(f: &mut Formatter, c: S, e: &Expr) -> FResult {
             items_blk(f, c, &loop_expr.blk)?;
             Ok(())
         }),
+        ExprKind::Tup(expressions) => blk(f, c, "Tup", |f, c| {
+            for (idx, e) in expressions.iter().enumerate() {
+                if idx > 0 {
+                    c.nl(f)?;
+                }
+                expr(f, c, e)?;
+            }
+
+            Ok(())
+        }),
         ExprKind::Call(callee, args) => blk(f, c, "Call", |f, c| {
             expr(f, c, callee)?;
             for arg in args {
