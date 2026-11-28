@@ -258,11 +258,10 @@ impl Parser<'_> {
 
         // `x: number, y: number)`
         //                       ^ optionally a comma can appear making it trailing
-        let (items, trailing) = self.parse_surrounded(Comma, RParen, Self::parse_fn_param);
+        let (items, _) = self.parse_surrounded(Comma, RParen, Self::parse_fn_param);
 
         Params {
             items,
-            trailing,
             span: self.record_span(token_start),
         }
     }
@@ -505,7 +504,6 @@ mod tests {
                         },
                         params: Box::new(Params {
                             items: thin_vec![],
-                            trailing: false,
                             span: Span::new(7, 9),
                         }),
                         blk,

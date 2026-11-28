@@ -270,9 +270,6 @@ pub struct Block {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Params {
     pub items: ThinVec<Param>,
-    /// Whether the params tuple has trailing comma or not.
-    /// e.g.: (`x: number, y: number,`)
-    pub trailing: bool,
     pub span: Span,
 }
 
