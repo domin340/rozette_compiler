@@ -2,7 +2,7 @@ use roze_span::Symbol;
 
 use crate::{
     Expr, ExprKind, Lit, Pat, PatKind, Stmt, StmtKind,
-    ast_decl::{Block, Label, Mutability, Path, PathSeg},
+    ast_decl::{Block, Label, Mutability, Path, PathSeg, TyPat, TyPatKind},
 };
 use std::fmt::{Display, Formatter, Result as FResult};
 
@@ -190,6 +190,23 @@ fn pat<S: Spacer>(f: &mut Formatter, c: S, pat: &Pat) -> FResult {
     }
 }
 
+fn ty_pat<S: Spacer>(f: &mut Formatter, c: S, pat: &TyPat) -> FResult {
+    match &pat.kind {
+        TyPatKind::Never => f.write_str("Never"),
+        TyPatKind::Unit => f.write_str("TyUnit"),
+        TyPatKind::Path(p) => blk(f, c, "Ty", |f, _| path(f, p)),
+        TyPatKind::Tup(t) => blk(f, c, "TyTup", |f, c| {
+            for (idx, ty) in t.iter().enumerate() {
+                if idx > 0 {
+                    c.nl(f)?;
+                }
+                ty_pat(f, c, ty)?;
+            }
+            Ok(())
+        }),
+    }
+}
+
 fn expr<S: Spacer>(f: &mut Formatter, c: S, e: &Expr) -> FResult {
     match &e.kind {
         ExprKind::Lit(l) => lit(f, l),
@@ -241,7 +258,7 @@ fn expr<S: Spacer>(f: &mut Formatter, c: S, e: &Expr) -> FResult {
         ExprKind::Cast(value, ty) => blk(f, c, "Cast", |f, c| {
             expr(f, c, value)?;
             c.nl(f)?;
-            write!(f, "{ty:?}")
+            ty_pat(f, c, ty)
         }),
         ExprKind::Range(start, end, kind) => blk(f, c, "Range", |f, c| {
             if let Some(start) = start {
