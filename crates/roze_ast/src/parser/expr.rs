@@ -92,6 +92,33 @@ impl Parser<'_> {
                     k => panic!("Expected a loop expression. Found token: {k}"),
                 }
             }
+            Return => {
+                self.advance();
+                ExprKind::Ret(self.try_parse_expr())
+            }
+            Break => {
+                self.advance();
+                let label = self.try_parse_label();
+                ExprKind::Break(label, self.try_parse_expr())
+            }
+            Continue => {
+                self.advance();
+                ExprKind::Continue(self.try_parse_label())
+            }
+            // (RangeTo and RangeToInclusive) range expressions
+            //  ^^ HalfOpen ^^ Closed
+            // this block also parses RangeFull.
+            k @ (DotDot | DotDotEq) => {
+                self.advance();
+
+                let range_kind = if k == DotDot {
+                    RangeKind::HalfOpen
+                } else {
+                    RangeKind::Closed
+                };
+
+                ExprKind::Range(None, self.try_parse_expr(), range_kind)
+            }
             LParen => {
                 self.advance();
                 if self.check(RParen) {
@@ -272,44 +299,7 @@ impl Parser<'_> {
     pub(crate) fn parse_expr(&mut self) -> Expr {
         let start_token = self.token();
 
-        let expr = match start_token.kind {
-            Return => {
-                self.advance();
-                let kind = ExprKind::Ret(self.try_parse_expr());
-                let span = self.record_span(start_token.start);
-                return Expr { kind, span };
-            }
-            Break => {
-                self.advance();
-                let label = self.try_parse_label();
-                let kind = ExprKind::Break(label, self.try_parse_expr());
-                let span = self.record_span(start_token.start);
-                return Expr { kind, span };
-            }
-            Continue => {
-                self.advance();
-                let kind = ExprKind::Continue(self.try_parse_label());
-                let span = self.record_span(start_token.start);
-                return Expr { kind, span };
-            }
-            // (RangeTo and RangeToInclusive) range expressions
-            //  ^^ HalfOpen ^^ Closed
-            // this block also parses RangeFull.
-            k @ (DotDot | DotDotEq) => {
-                self.advance();
-
-                let range_kind = if k == DotDot {
-                    RangeKind::HalfOpen
-                } else {
-                    RangeKind::Closed
-                };
-
-                let kind = ExprKind::Range(None, self.try_parse_expr(), range_kind);
-                let span = self.record_span(start_token.start);
-                return Expr { kind, span };
-            }
-            _ => self.parse_pratt(Prec::Lowest),
-        };
+        let expr = self.parse_pratt(Prec::Lowest);
 
         let suf_token = self.token(); // parse extra suffix
         match suf_token.kind {
