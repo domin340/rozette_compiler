@@ -118,7 +118,7 @@ pub enum ExprKind {
     /// `(<expr>*)`
     Tup(ThinVec<Box<Expr>>),
     /// `{ let a = 10; }`
-    Block(Block),
+    Block(Option<Label>, Box<Block>),
     /// `()`
     Unit,
     Paren(Box<Expr>),
