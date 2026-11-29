@@ -121,7 +121,7 @@ impl Parser<'_> {
         }
     }
 
-    fn parse_item(&mut self) -> Item {
+    fn parse_item(&mut self) -> Box<Item> {
         let start = self.token().start;
         let vis = self.parse_vis();
 
@@ -165,7 +165,7 @@ impl Parser<'_> {
                 let blk = if self.check(LCurly) {
                     let start = self.prev.start;
 
-                    let items = self.parse_brace_terminated(|it| Box::new(it.parse_item()));
+                    let items = self.parse_brace_terminated(Self::parse_item);
                     let span = self.record_span(start);
 
                     Some(ItemsBlock { items, span })
@@ -201,7 +201,7 @@ impl Parser<'_> {
         };
 
         let span = self.record_span(start);
-        Item { vis, kind, span }
+        Box::new(Item { vis, kind, span })
     }
 
     pub(crate) fn can_begin_item(&self) -> bool {
@@ -211,7 +211,7 @@ impl Parser<'_> {
         }
     }
 
-    pub(crate) fn parse_stmt(&mut self) -> Stmt {
+    pub(crate) fn parse_stmt(&mut self) -> Box<Stmt> {
         let token = self.token();
 
         let stmt_kind = match token.kind {
@@ -245,10 +245,10 @@ impl Parser<'_> {
             }
         };
 
-        Stmt {
+        Box::new(Stmt {
             kind: stmt_kind,
             span: self.record_span(token.start),
-        }
+        })
     }
 
     fn parse_fn_item_params(&mut self) -> Params {
@@ -281,7 +281,7 @@ impl Parser<'_> {
     pub(crate) fn parse_stmt_block(&mut self) -> Block {
         self.expect(LCurly);
         let start = self.prev.start;
-        let stmts = self.parse_brace_terminated(|it| Box::new(it.parse_stmt()));
+        let stmts = self.parse_brace_terminated(Self::parse_stmt);
         let span = self.record_span(start);
         Block { stmts, span }
     }
@@ -317,7 +317,7 @@ mod tests {
         let mut parser = Parser::new("mod a;");
 
         assert_eq!(
-            Item {
+            Box::new(Item {
                 vis: Vis::Default,
                 kind: ItemKind::Mod(Box::new(Mod {
                     ident: Ident {
@@ -327,7 +327,7 @@ mod tests {
                     blk: None,
                 })),
                 span: Span::new(0, 6),
-            },
+            }),
             parser.parse_item(),
         );
     }
@@ -338,7 +338,7 @@ mod tests {
         let mut parser = Parser::new("pub(in crate) mod hello {}");
 
         assert_eq!(
-            Item {
+            Box::new(Item {
                 vis: Vis::Restricted {
                     path: Box::new(Path::Simple(Ident {
                         name: crate_sym,
@@ -358,7 +358,7 @@ mod tests {
                     }),
                 })),
                 span: Span::new(0, 26),
-            },
+            }),
             parser.parse_item(),
         );
     }
@@ -369,24 +369,24 @@ mod tests {
         let mut parser = Parser::new("10; 10");
 
         assert_eq!(
-            Stmt {
+            Box::new(Stmt {
                 kind: StmtKind::Semi(Box::new(Expr {
                     kind: ExprKind::Lit(Lit::Num(ten_sym)),
                     span: Span::new(0, 2),
                 })),
                 span: Span::new(0, 3),
-            },
+            }),
             parser.parse_stmt(),
         );
 
         assert_eq!(
-            Stmt {
+            Box::new(Stmt {
                 kind: StmtKind::Expr(Box::new(Expr {
                     kind: ExprKind::Lit(Lit::Num(ten_sym)),
                     span: Span::new(4, 6),
                 })),
                 span: Span::new(4, 6),
-            },
+            }),
             parser.parse_stmt(),
         );
     }
@@ -397,7 +397,7 @@ mod tests {
         let mut parser = Parser::new("let _ = 10;");
 
         assert_eq!(
-            Stmt {
+            Box::new(Stmt {
                 kind: StmtKind::Let(Box::new(Local {
                     pat: Box::new(Pat {
                         kind: PatKind::Discard,
@@ -410,7 +410,7 @@ mod tests {
                     ty: None,
                 })),
                 span: Span::new(0, 11)
-            },
+            }),
             parser.parse_stmt()
         );
     }
@@ -421,7 +421,7 @@ mod tests {
         let mut parser = Parser::new("let mut a;");
 
         assert_eq!(
-            Stmt {
+            Box::new(Stmt {
                 kind: StmtKind::Let(Box::new(Local {
                     pat: Box::new(Pat {
                         kind: PatKind::Ident(
@@ -437,7 +437,7 @@ mod tests {
                     ty: None,
                 })),
                 span: Span::new(0, 10)
-            },
+            }),
             parser.parse_stmt()
         );
     }
@@ -494,7 +494,7 @@ mod tests {
         };
 
         assert_eq!(
-            Stmt {
+            Box::new(Stmt {
                 kind: StmtKind::Item(Box::new(Item {
                     vis: Vis::Default,
                     kind: ItemKind::Fn(Box::new(Fn {
@@ -515,7 +515,7 @@ mod tests {
                     span: Span::new(0, 36),
                 })),
                 span: Span::new(0, 36),
-            },
+            }),
             parser.parse_stmt(),
         );
     }
@@ -526,7 +526,7 @@ mod tests {
         let mut parser = Parser::new("let a: ::number;");
 
         assert_eq!(
-            Stmt {
+            Box::new(Stmt {
                 kind: StmtKind::Let(Box::new(Local {
                     pat: Box::new(Pat {
                         kind: PatKind::Ident(
@@ -551,7 +551,7 @@ mod tests {
                     val: None,
                 })),
                 span: Span::new(0, 16),
-            },
+            }),
             parser.parse_stmt(),
         )
     }
