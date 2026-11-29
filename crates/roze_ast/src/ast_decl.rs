@@ -116,11 +116,12 @@ pub enum ExprKind {
     If(Box<Expr>, Box<Block>, Option<Box<Expr>>),
     For(Box<ForLoop>),
     /// `(<expr>*)`
-    Tup(ThinVec<Expr>),
+    Tup(ThinVec<Box<Expr>>),
     /// `{ let a = 10; }`
     Block(Block),
     /// `()`
     Unit,
+    Paren(Box<Expr>),
     Loop(Option<Label>, Box<Block>),
     While(Option<Label>, Box<Expr>, Box<Block>),
     /// ```txt
@@ -129,7 +130,7 @@ pub enum ExprKind {
     /// |     | First param stored in vec
     /// | Expr
     /// ```
-    Call(Box<Expr>, ThinVec<Expr>),
+    Call(Box<Expr>, ThinVec<Box<Expr>>),
     Path(Path),
 }
 
@@ -174,7 +175,7 @@ pub enum TyPatKind {
     Path(Path),
     /// `!`
     Never,
-    Tup(ThinVec<TyPat>),
+    Tup(ThinVec<Box<TyPat>>),
     /// `()`
     Unit,
 }
@@ -211,7 +212,7 @@ pub struct LocalItem {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ItemsBlock {
-    pub items: ThinVec<Item>,
+    pub items: ThinVec<Box<Item>>,
     pub span: Span,
 }
 
@@ -267,7 +268,7 @@ pub enum Vis {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Block {
-    pub stmts: ThinVec<Stmt>,
+    pub stmts: ThinVec<Box<Stmt>>,
     pub span: Span,
 }
 
