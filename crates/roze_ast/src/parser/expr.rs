@@ -43,7 +43,7 @@ impl Parser<'_> {
         self.parse_terminated(Comma, RParen, Self::parse_expr)
     }
 
-    pub(crate) fn parse_lhs_expr(&mut self) -> Expr {
+    pub(crate) fn parse_lhs_atomic(&mut self) -> Expr {
         let token = self.token();
         let kind = match token.kind {
             unary @ (Minus | Exclamation) => {
@@ -54,7 +54,7 @@ impl Parser<'_> {
                     _ => unreachable!("`unary` doesn't guard all cases"),
                 };
 
-                let rhs = self.parse_pratt(Prec::Unary).into();
+                let rhs = self.parse_expr_in_prec(Prec::Unary).into();
                 ExprKind::Unary(op, rhs)
             }
             Str { closed } => {
@@ -89,19 +89,6 @@ impl Parser<'_> {
                     Loop => self.parse_loop_expr(label),
                     k => panic!("Expected a loop expression. Found token: {k}"),
                 }
-            }
-            Return => {
-                self.advance();
-                ExprKind::Ret(self.try_parse_expr())
-            }
-            Break => {
-                self.advance();
-                let label = self.try_parse_label();
-                ExprKind::Break(label, self.try_parse_expr())
-            }
-            Continue => {
-                self.advance();
-                ExprKind::Continue(self.try_parse_label())
             }
             // (RangeTo and RangeToInclusive) range expressions
             //  ^^ HalfOpen ^^ Closed
@@ -196,9 +183,33 @@ impl Parser<'_> {
         }))
     }
 
-    pub(crate) fn parse_pratt(&mut self, min_prec: Prec) -> Expr {
-        let start = self.token().start;
-        let mut lhs = self.parse_lhs_expr();
+    pub(crate) fn parse_expr_in_prec(&mut self, min_prec: Prec) -> Expr {
+        let start_token = self.token();
+
+        let mut lhs = match start_token.kind {
+            Return => {
+                self.advance();
+                return Expr {
+                    kind: ExprKind::Ret(self.try_parse_expr()),
+                    span: self.record_span(start_token.start),
+                };
+            }
+            Break => {
+                self.advance();
+                return Expr {
+                    kind: ExprKind::Break(self.try_parse_label(), self.try_parse_expr()),
+                    span: self.record_span(start_token.start),
+                };
+            }
+            Continue => {
+                self.advance();
+                return Expr {
+                    kind: ExprKind::Continue(self.try_parse_label()),
+                    span: self.record_span(start_token.start),
+                };
+            }
+            _ => self.parse_lhs_atomic(),
+        };
 
         while let token = self.token()
             && let Some(this_prec) = Prec::token(token.kind)
@@ -226,7 +237,7 @@ impl Parser<'_> {
                         _ => unreachable!("`bin_op` doesn't goard all cases"),
                     };
 
-                    let rhs = self.parse_pratt(this_prec);
+                    let rhs = self.parse_expr_in_prec(this_prec);
                     ExprKind::Binary(lhs.into(), bin_op, rhs.into())
                 }
                 k @ (DotDot | DotDotEq) => {
@@ -241,7 +252,7 @@ impl Parser<'_> {
                     // Nothing comes after `Range`, because of `try_parse_expr` above.
                     return Expr {
                         kind: ExprKind::Range(Some(lhs.into()), rhs, range_kind),
-                        span: self.record_span(start),
+                        span: self.record_span(start_token.start),
                     };
                 }
                 k @ (PlusEq | MinusEq | AsteriskEq | SlashEq | PercentEq) => {
@@ -254,7 +265,7 @@ impl Parser<'_> {
                         _ => unreachable!("`compound_op` doesn't guard all cases"),
                     };
 
-                    let rhs = self.parse_pratt(this_prec);
+                    let rhs = self.parse_expr_in_prec(this_prec);
                     ExprKind::Compound(lhs.into(), compound_op, rhs.into())
                 }
                 LParen => {
@@ -262,13 +273,13 @@ impl Parser<'_> {
                     ExprKind::Call(lhs.into(), args)
                 }
                 Eq => {
-                    let rhs = self.parse_pratt(this_prec);
+                    let rhs = self.parse_expr_in_prec(this_prec);
                     ExprKind::Assign(lhs.into(), rhs.into())
                 }
                 k => panic!("unsupported token {k} while parsing expression"),
             };
 
-            let span = self.record_span(start);
+            let span = self.record_span(start_token.start);
             lhs = Expr { kind, span }
         }
 
@@ -308,7 +319,7 @@ impl Parser<'_> {
     }
 
     pub(crate) fn parse_expr(&mut self) -> Expr {
-        self.parse_pratt(Prec::Lowest)
+        self.parse_expr_in_prec(Prec::Lowest)
     }
 }
 
