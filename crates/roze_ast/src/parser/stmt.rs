@@ -165,7 +165,7 @@ impl Parser<'_> {
                 let blk = if self.check(LCurly) {
                     let start = self.prev.start;
 
-                    let items = self.parse_brace_terminated(Self::parse_item);
+                    let items = self.parse_brace_terminated(|it| Box::new(it.parse_item()));
                     let span = self.record_span(start);
 
                     Some(ItemsBlock { items, span })
@@ -281,7 +281,7 @@ impl Parser<'_> {
     pub(crate) fn parse_stmt_block(&mut self) -> Block {
         self.expect(LCurly);
         let start = self.prev.start;
-        let stmts = self.parse_brace_terminated(Self::parse_stmt);
+        let stmts = self.parse_brace_terminated(|it| Box::new(it.parse_stmt()));
         let span = self.record_span(start);
         Block { stmts, span }
     }
@@ -449,7 +449,7 @@ mod tests {
 
         let blk = Block {
             stmts: thin_vec![
-                Stmt {
+                Box::new(Stmt {
                     kind: StmtKind::Let(Box::new(Local {
                         pat: Box::new(Pat {
                             kind: PatKind::Ident(
@@ -468,8 +468,8 @@ mod tests {
                         })),
                     })),
                     span: Span::new(18, 29),
-                },
-                Stmt {
+                }),
+                Box::new(Stmt {
                     kind: StmtKind::Expr(Box::new(Expr {
                         kind: ExprKind::Path(
                             Ident {
@@ -481,14 +481,14 @@ mod tests {
                         span: Span::new(30, 31),
                     })),
                     span: Span::new(30, 31),
-                },
-                Stmt {
+                }),
+                Box::new(Stmt {
                     kind: StmtKind::Expr(Box::new(Expr {
                         kind: ExprKind::Lit(Lit::Num(ten_sym)),
                         span: Span::new(32, 34),
                     })),
                     span: Span::new(32, 34),
-                }
+                })
             ],
             span: Span::new(16, 36),
         };
