@@ -8,7 +8,7 @@ use roze_lexer::TokenKind;
 use thin_vec::ThinVec;
 
 impl Parser<'_> {
-    pub(crate) fn parse_pat(&mut self) -> Pat {
+    pub(crate) fn parse_pat(&mut self) -> Box<Pat> {
         let token = self.token();
         self.advance();
 
@@ -28,18 +28,18 @@ impl Parser<'_> {
             k => panic!("Unexpected token: {k} while parsing pattern"),
         };
 
-        Pat {
+        Box::new(Pat {
             kind: pat_kind,
             span: self.record_span(token.start),
-        }
+        })
     }
 
     fn parse_tupled_types(&mut self) -> ThinVec<Box<TyPat>> {
         debug_assert_eq!(self.prev.kind, LParen);
-        self.parse_terminated(Comma, RParen, |it| Box::new(it.parse_ty_pat()))
+        self.parse_terminated(Comma, RParen, Self::parse_ty_pat)
     }
 
-    pub(crate) fn parse_ty_pat(&mut self) -> TyPat {
+    pub(crate) fn parse_ty_pat(&mut self) -> Box<TyPat> {
         let token = self.token();
 
         let ty_kind = match token.kind {
@@ -62,9 +62,9 @@ impl Parser<'_> {
             }
         };
 
-        TyPat {
+        Box::new(TyPat {
             kind: ty_kind,
             span: self.record_span(token.start),
-        }
+        })
     }
 }

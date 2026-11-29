@@ -180,7 +180,7 @@ impl Parser<'_> {
 
     fn eat_for_expr(&mut self, label: Option<Label>) -> ExprKind {
         debug_assert_eq!(self.prev.kind, For);
-        let pat = Box::new(self.parse_pat());
+        let pat = self.parse_pat();
         self.expect(In);
         let iter = self.parse_expr();
         let blk = self.parse_stmt_block();

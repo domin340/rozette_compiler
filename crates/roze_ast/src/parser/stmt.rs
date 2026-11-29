@@ -146,7 +146,7 @@ impl Parser<'_> {
 
                 let ident = self.parse_ident();
                 self.expect(Colon);
-                let ty = Box::new(self.parse_ty_pat());
+                let ty = self.parse_ty_pat();
 
                 self.expect(Eq);
                 let val = self.parse_expr();
@@ -182,7 +182,7 @@ impl Parser<'_> {
 
                 // `-> number`
                 let ret_ty = if self.check(Arrow) {
-                    Some(Box::new(self.parse_ty_pat()))
+                    Some(self.parse_ty_pat())
                 } else {
                     None
                 };
@@ -221,7 +221,7 @@ impl Parser<'_> {
                 let pat: Box<Pat> = self.parse_pat().into();
 
                 let ty = if self.check(Colon) {
-                    Some(Box::new(self.parse_ty_pat()))
+                    Some(self.parse_ty_pat())
                 } else {
                     None
                 };
@@ -270,7 +270,7 @@ impl Parser<'_> {
         let pat = self.parse_pat().into();
 
         let ty = if self.check(Colon) {
-            Some(Box::new(self.parse_ty_pat()))
+            Some(self.parse_ty_pat())
         } else {
             None
         };
