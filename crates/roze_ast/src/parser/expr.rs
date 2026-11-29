@@ -96,6 +96,18 @@ impl Parser<'_> {
                 self.expect(Colon);
                 self.parse_labeled_expr(label)
             }
+            For => {
+                self.advance();
+                self.eat_for_expr(None)
+            }
+            While => {
+                self.advance();
+                self.eat_while_expr(None)
+            }
+            Loop => {
+                self.advance();
+                self.eat_loop_expr(None)
+            }
             // (RangeTo and RangeToInclusive) range expressions
             //  ^^ HalfOpen ^^ Closed
             // this block also parses RangeFull.
@@ -121,18 +133,6 @@ impl Parser<'_> {
                     1 => ExprKind::Paren(exprs.into_iter().next().unwrap()),
                     _ => ExprKind::Tup(exprs),
                 }
-            }
-            For => {
-                self.advance();
-                self.eat_for_expr(None)
-            }
-            While => {
-                self.advance();
-                self.eat_while_expr(None)
-            }
-            Loop => {
-                self.advance();
-                self.eat_loop_expr(None)
             }
             Num => ExprKind::Lit(self.parse_num_lit()),
             val @ (True | False) => {
