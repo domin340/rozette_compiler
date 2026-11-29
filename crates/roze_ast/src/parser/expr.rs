@@ -45,8 +45,7 @@ impl Parser<'_> {
 
     pub(crate) fn parse_lhs_expr(&mut self) -> Expr {
         let token = self.token();
-
-        let expr_kind = match token.kind {
+        let kind = match token.kind {
             unary @ (Minus | Exclamation) => {
                 self.advance();
                 let op = match unary {
@@ -151,10 +150,8 @@ impl Parser<'_> {
             }
         };
 
-        Expr {
-            kind: expr_kind,
-            span: self.record_span(token.start),
-        }
+        let span = self.record_span(token.start);
+        Expr { kind, span }
     }
 
     pub(crate) fn can_begin_expr(&self) -> bool {
