@@ -1,8 +1,8 @@
 use roze_span::Symbol;
 
 use crate::{
-    BinOp, Expr, ExprKind, Lit, Pat, PatKind, Stmt, StmtKind,
-    ast_decl::{Block, Label, Mutability, Path, PathSeg, RangeKind},
+    Expr, ExprKind, Lit, Pat, PatKind, Stmt, StmtKind,
+    ast_decl::{Block, Label, Mutability, Path, PathSeg},
 };
 use std::fmt::{Display, Formatter, Result as FResult};
 
@@ -283,6 +283,21 @@ fn expr<S: Spacer>(f: &mut Formatter, c: S, e: &Expr) -> FResult {
             c.nl(f)?;
             stmt_blk(f, c, &loop_expr.blk)?;
             Ok(())
+        }),
+        ExprKind::Loop(loop_label, blk_expr) => blk(f, c, "Loop", |f, c| {
+            if let Some(loop_label) = loop_label {
+                label(f, loop_label)?;
+                c.nl(f)?;
+            }
+            stmt_blk(f, c, blk_expr)
+        }),
+        ExprKind::While(loop_label, cond, blk_expr) => blk(f, c, "While", |f, c| {
+            if let Some(loop_label) = loop_label {
+                label(f, loop_label)?;
+                c.nl(f)?;
+            }
+            expr(f, c, cond)?;
+            stmt_blk(f, c, blk_expr)
         }),
         ExprKind::Tup(expressions) => blk(f, c, "Tup", |f, c| {
             for (idx, e) in expressions.iter().enumerate() {

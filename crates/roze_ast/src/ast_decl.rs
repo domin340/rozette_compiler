@@ -121,6 +121,8 @@ pub enum ExprKind {
     Block(Block),
     /// `()`
     Unit,
+    Loop(Option<Label>, Box<Block>),
+    While(Option<Label>, Box<Expr>, Box<Block>),
     /// ```txt
     /// print("hello world!", "next")
     /// ^     ^               ^ second param in vec
