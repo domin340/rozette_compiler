@@ -237,7 +237,12 @@ impl Parser<'_> {
                     };
 
                     let rhs = self.try_parse_expr();
-                    ExprKind::Range(Some(lhs.into()), rhs, range_kind)
+
+                    // Nothing comes after `Range`, because of `try_parse_expr` above.
+                    return Expr {
+                        kind: ExprKind::Range(Some(lhs.into()), rhs, range_kind),
+                        span: self.record_span(start),
+                    };
                 }
                 k @ (PlusEq | MinusEq | AsteriskEq | SlashEq | PercentEq) => {
                     let compound_op = match k {
