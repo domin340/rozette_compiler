@@ -12,6 +12,7 @@ use thin_vec::ThinVec;
 pub enum Prec {
     Grouping,
     Unary,
+    Cast,
     Product,
     Sum,
     Comp,
@@ -27,6 +28,7 @@ impl Prec {
         Some(match token {
             Asterisk | Slash | Percent => Self::Product,
             Plus | Minus => Self::Sum,
+            As => Self::Cast,
             Lt | Gt | LtEq | GtEq => Self::Comp,
             EqEq | NotEq => Self::Eq,
             Eq | AsteriskEq | SlashEq | PercentEq | PlusEq | MinusEq => Self::Assignment,
@@ -280,6 +282,7 @@ impl Parser<'_> {
                     let rhs = self.parse_expr_in_prec(this_prec);
                     ExprKind::Compound(lhs, compound_op, rhs)
                 }
+                As => ExprKind::Cast(lhs, self.parse_ty_pat()),
                 LParen => {
                     let args = self.parse_tupled_exprs();
                     ExprKind::Call(lhs, args)
@@ -353,6 +356,30 @@ mod tests {
                 }
             },
             parser.parse_expr().to_human_default()
+        );
+    }
+
+    #[test]
+    fn parse_cast_in_precedence() {
+        let mut parser = Parser::new("10 + 2 as usize - 20");
+        assert_str_eq!(
+            tree! {
+                Binary {
+                    10
+                    Add
+                    Binary {
+                        Cast {
+                            2
+                            Ty {
+                                usize
+                            }
+                        }
+                        Sub
+                        20
+                    }
+                }
+            },
+            parser.parse_expr().to_human_default(),
         );
     }
 
