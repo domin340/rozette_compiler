@@ -84,10 +84,11 @@ impl Parser<'_> {
             Lifetime { invalid: _ } => {
                 let label = self.try_parse_label();
                 self.expect(Colon); // alone lifetime is invalid
-
                 self.advance(); // skip the loop token (must be done)
                 match self.prev.kind {
-                    For => ExprKind::For(self.parse_for_loop_body(label).into()),
+                    For => self.parse_for_loop_expr(label),
+                    While => self.parse_while_expr(label),
+                    Loop => self.parse_loop_expr(label),
                     k => panic!("Expected a loop expression. Found token: {k}"),
                 }
             }
@@ -101,7 +102,7 @@ impl Parser<'_> {
             }
             For => {
                 self.advance();
-                ExprKind::For(self.parse_for_loop_body(None).into())
+                self.parse_for_loop_expr(None)
             }
             Num => ExprKind::Lit(self.parse_num_lit()),
             val @ (True | False) => {
@@ -122,20 +123,32 @@ impl Parser<'_> {
         }
     }
 
-    fn parse_for_loop_body(&mut self, label: Option<Label>) -> ForLoop {
-        debug_assert_eq!(self.prev.kind, For);
+    fn parse_while_expr(&mut self, label: Option<Label>) -> ExprKind {
+        debug_assert_eq!(self.prev.kind, While);
+        let cond = self.parse_expr();
+        let blk = self.parse_stmt_block();
+        ExprKind::While(label, cond.into(), blk.into())
+    }
 
+    fn parse_loop_expr(&mut self, label: Option<Label>) -> ExprKind {
+        debug_assert_eq!(self.prev.kind, Loop);
+        let blk = self.parse_stmt_block();
+        ExprKind::Loop(label, blk.into())
+    }
+
+    fn parse_for_loop_expr(&mut self, label: Option<Label>) -> ExprKind {
+        debug_assert_eq!(self.prev.kind, For);
         let pat = Box::new(self.parse_pat());
         self.expect(In);
+
         let iter = Box::new(self.parse_expr());
         let blk = self.parse_stmt_block();
-
-        ForLoop {
+        ExprKind::For(Box::new(ForLoop {
             label,
             pat,
             iter,
             blk,
-        }
+        }))
     }
 
     pub(crate) fn parse_pratt(&mut self, min_prec: Prec) -> Expr {
