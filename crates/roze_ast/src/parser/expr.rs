@@ -38,9 +38,9 @@ impl Prec {
 }
 
 impl Parser<'_> {
-    fn parse_tupled_exprs(&mut self) -> ThinVec<Expr> {
+    fn parse_tupled_exprs(&mut self) -> ThinVec<Box<Expr>> {
         debug_assert_eq!(self.prev.kind, LParen);
-        self.parse_terminated(Comma, RParen, Self::parse_expr)
+        self.parse_terminated(Comma, RParen, |it| Box::new(it.parse_expr()))
     }
 
     pub(crate) fn parse_lhs_atomic(&mut self) -> Expr {
@@ -106,10 +106,14 @@ impl Parser<'_> {
             }
             LParen => {
                 self.advance();
-                if self.check(RParen) {
-                    ExprKind::Unit
-                } else {
-                    ExprKind::Tup(self.parse_tupled_exprs())
+                let exprs = self.parse_tupled_exprs();
+                match exprs.len() {
+                    // `()`
+                    //  ^^ no elements inside the tuple, just a unit
+                    0 => ExprKind::Unit,
+                    // unwrap only the first element of the tupled expressions
+                    1 => ExprKind::Paren(exprs.into_iter().next().unwrap()),
+                    _ => ExprKind::Tup(exprs),
                 }
             }
             For => {
@@ -378,7 +382,7 @@ mod tests {
         parser.advance();
         assert_str_eq!(
             tree! {
-                Tup {
+                Paren {
                     1
                 }
             },
