@@ -144,7 +144,7 @@ fn stmt<S: Spacer>(f: &mut Formatter, c: S, stmt: &Stmt) -> FResult {
 fn stmt_blk<S: Spacer>(f: &mut Formatter, c: S, b: &Block) -> FResult {
     blk(f, c, "Block", move |f, c| {
         if b.stmts.len() == 0 {
-            return Ok(());
+            return f.write_str("(empty)");
         }
 
         for (idx, stmt_item) in b.stmts.iter().enumerate() {
