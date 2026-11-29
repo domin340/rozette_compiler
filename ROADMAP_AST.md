@@ -120,17 +120,18 @@ Exit criteria:
 
 Source: `examples/04_control_flow.roze`
 
-- [~] `if` expressions
+- [x] `if` expressions
   - [x] one-branch `if`
   - [x] `else` block parsing
-- [~] loops
-  - [ ] `loop`
-  - [ ] `while`
+  - [x] `else if` nesting
+- [x] loops
+  - [x] `loop`
+  - [x] `while`
   - [x] `for`
-- [~] loop control
+- [x] loop control
   - [x] `break` expression AST shape
   - [x] `continue` expression AST shape
-  - [ ] `loop` expressions
+  - [x] `loop` expressions
 - [x] inclusive/exclusive range AST
 
 Required AST additions/completions:
