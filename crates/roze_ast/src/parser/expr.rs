@@ -329,6 +329,41 @@ mod tests {
     use pretty_assertions::assert_str_eq;
 
     #[test]
+    fn parse_loop() {
+        let mut parser = Parser::new("'a: loop {}");
+        assert_str_eq!(
+            tree! {
+                Loop {
+                    a
+                    Block {
+                        (empty)
+                    }
+                }
+            },
+            parser.parse_expr().to_human_default()
+        );
+    }
+
+    fn parse_while_loop() {
+        let mut parser = Parser::new("while expr && expr2 {}");
+        assert_str_eq!(
+            tree! {
+                While {
+                    Binary {
+                        expr
+                        And
+                        expr2
+                    }
+                    Block {
+                        (empty)
+                    }
+                }
+            },
+            parser.parse_expr().to_human_default(),
+        );
+    }
+
+    #[test]
     fn parse_tup() {
         let mut parser = Parser::new("(1, 2,); (1); ()");
         assert_str_eq!(
