@@ -43,6 +43,18 @@ impl Parser<'_> {
         self.parse_terminated(Comma, RParen, |it| Box::new(it.parse_expr()))
     }
 
+    /// Parses an expression that only be followed after a label.
+    fn parse_labeled_expr(&mut self, label: Option<Label>) -> ExprKind {
+        self.advance();
+        match self.prev.kind {
+            For => self.eat_for_expr(label),
+            While => self.eat_while_expr(label),
+            Loop => self.eat_loop_expr(label),
+            LCurly => ExprKind::Block(label, self.parse_stmt_block().into()),
+            k => panic!("Expected a loop expression. Found token: {k}"),
+        }
+    }
+
     pub(crate) fn parse_lhs_atomic(&mut self) -> Expr {
         let token = self.token();
         let kind = match token.kind {
@@ -78,17 +90,11 @@ impl Parser<'_> {
                 ExprKind::If(cond.into(), blk.into(), else_expr.into())
             }
             // rn, assume it's a block
-            LCurly => ExprKind::Block(self.parse_stmt_block()),
+            LCurly => ExprKind::Block(None, self.parse_stmt_block().into()),
             Lifetime { invalid: _ } => {
                 let label = self.try_parse_label();
-                self.expect(Colon); // alone lifetime is invalid
-                self.advance(); // skip the loop token (must be done)
-                match self.prev.kind {
-                    For => self.parse_for_loop_expr(label),
-                    While => self.parse_while_expr(label),
-                    Loop => self.parse_loop_expr(label),
-                    k => panic!("Expected a loop expression. Found token: {k}"),
-                }
+                self.expect(Colon);
+                self.parse_labeled_expr(label)
             }
             // (RangeTo and RangeToInclusive) range expressions
             //  ^^ HalfOpen ^^ Closed
@@ -118,15 +124,15 @@ impl Parser<'_> {
             }
             For => {
                 self.advance();
-                self.parse_for_loop_expr(None)
+                self.eat_for_expr(None)
             }
             While => {
                 self.advance();
-                self.parse_while_expr(None)
+                self.eat_while_expr(None)
             }
             Loop => {
                 self.advance();
-                self.parse_loop_expr(None)
+                self.eat_loop_expr(None)
             }
             Num => ExprKind::Lit(self.parse_num_lit()),
             val @ (True | False) => {
@@ -159,32 +165,34 @@ impl Parser<'_> {
         }
     }
 
-    fn parse_while_expr(&mut self, label: Option<Label>) -> ExprKind {
+    fn eat_while_expr(&mut self, label: Option<Label>) -> ExprKind {
         debug_assert_eq!(self.prev.kind, While);
         let cond = self.parse_expr();
         let blk = self.parse_stmt_block();
         ExprKind::While(label, cond.into(), blk.into())
     }
 
-    fn parse_loop_expr(&mut self, label: Option<Label>) -> ExprKind {
+    fn eat_loop_expr(&mut self, label: Option<Label>) -> ExprKind {
         debug_assert_eq!(self.prev.kind, Loop);
         let blk = self.parse_stmt_block();
         ExprKind::Loop(label, blk.into())
     }
 
-    fn parse_for_loop_expr(&mut self, label: Option<Label>) -> ExprKind {
+    fn eat_for_expr(&mut self, label: Option<Label>) -> ExprKind {
         debug_assert_eq!(self.prev.kind, For);
         let pat = Box::new(self.parse_pat());
         self.expect(In);
-
         let iter = Box::new(self.parse_expr());
         let blk = self.parse_stmt_block();
-        ExprKind::For(Box::new(ForLoop {
+
+        let for_loop = ForLoop {
             label,
             pat,
             iter,
             blk,
-        }))
+        };
+
+        ExprKind::For(Box::new(for_loop))
     }
 
     pub(crate) fn parse_expr_in_prec(&mut self, min_prec: Prec) -> Expr {
