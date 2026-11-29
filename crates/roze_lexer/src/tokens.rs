@@ -54,6 +54,10 @@ pub enum TokenKind {
     Pub,
     /// `for`
     For,
+    /// `loop`
+    Loop,
+    /// `while`
+    While,
     /// `in`
     In,
     /// `if`
@@ -184,12 +188,14 @@ pub fn classify_ident(s: &str) -> TokenKind {
         4 => match s {
             "true" => True,
             "else" => Else,
+            "loop" => Loop,
             _ => Ident,
         },
         5 => match s {
             "false" => False,
             "const" => Const,
             "break" => Break,
+            "while" => While,
             _ => Ident,
         },
         6 => match s {
