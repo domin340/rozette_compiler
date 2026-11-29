@@ -130,6 +130,14 @@ impl Parser<'_> {
                 self.advance();
                 self.parse_for_loop_expr(None)
             }
+            While => {
+                self.advance();
+                self.parse_while_expr(None)
+            }
+            Loop => {
+                self.advance();
+                self.parse_loop_expr(None)
+            }
             Num => ExprKind::Lit(self.parse_num_lit()),
             val @ (True | False) => {
                 self.advance();
@@ -146,6 +154,20 @@ impl Parser<'_> {
         Expr {
             kind: expr_kind,
             span: self.record_span(token.start),
+        }
+    }
+
+    pub(crate) fn can_begin_expr(&self) -> bool {
+        match self.token().kind {
+            Ident | ColonColon | // ident, path start
+            LParen | LBracket | LCurly | Lt | // group
+            Return | Break | Continue |
+            DotDot | DotDotEq |
+            Lifetime { invalid: _ } | // lifetime
+            For | While | Loop | If |
+            True | False | Str { closed: _ } | Num | // literals
+            Exclamation | Minus => true, // unary
+            _ => false,
         }
     }
 
@@ -249,19 +271,6 @@ impl Parser<'_> {
         }
 
         lhs
-    }
-
-    pub(crate) fn can_begin_expr(&self) -> bool {
-        match self.token().kind {
-            Return |
-            Ident | ColonColon | // ident, path start
-            LParen | LBracket | LCurly | Lt | // group
-            Lifetime { invalid: _ } | // lifetime
-            For | // loops
-            True | False | Str { closed: _ } | Num | // literals
-            Exclamation | Minus => true, // unary
-            _ => false,
-        }
     }
 
     pub(crate) fn try_parse_expr(&mut self) -> Option<Box<Expr>> {
