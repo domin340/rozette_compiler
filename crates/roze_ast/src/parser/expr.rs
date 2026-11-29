@@ -10,7 +10,6 @@ use thin_vec::ThinVec;
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Prec {
-    /// Call, tuple, index
     Grouping,
     Unary,
     Product,
@@ -32,7 +31,7 @@ impl Prec {
             EqEq | NotEq => Self::Eq,
             Eq | AsteriskEq | SlashEq | PercentEq | PlusEq | MinusEq => Self::Assignment,
             AmperAmper | PipePipe => Self::Logical,
-            LParen => Self::Grouping,
+            LParen | Dot | DotDot | DotDotEq => Self::Grouping,
             _ => return None,
         })
     }
@@ -188,7 +187,7 @@ impl Parser<'_> {
         {
             self.advance(); // skipping the operator
 
-            match token.kind {
+            let kind = match token.kind {
                 k @ (Plus | Minus | Asterisk | Slash | Percent | AmperAmper | PipePipe | Lt
                 | LtEq | Gt | GtEq | EqEq | NotEq) => {
                     let bin_op = match k {
@@ -209,10 +208,17 @@ impl Parser<'_> {
                     };
 
                     let rhs = self.parse_pratt(this_prec);
-                    lhs = Expr {
-                        kind: ExprKind::Binary(lhs.into(), bin_op, rhs.into()),
-                        span: self.record_span(start),
-                    }
+                    ExprKind::Binary(lhs.into(), bin_op, rhs.into())
+                }
+                k @ (DotDot | DotDotEq) => {
+                    let range_kind = match k {
+                        DotDot => RangeKind::HalfOpen,
+                        DotDotEq => RangeKind::Closed,
+                        _ => unreachable!(),
+                    };
+
+                    let rhs = self.try_parse_expr();
+                    ExprKind::Range(Some(lhs.into()), rhs, range_kind)
                 }
                 k @ (PlusEq | MinusEq | AsteriskEq | SlashEq | PercentEq) => {
                     let compound_op = match k {
@@ -225,27 +231,21 @@ impl Parser<'_> {
                     };
 
                     let rhs = self.parse_pratt(this_prec);
-                    lhs = Expr {
-                        kind: ExprKind::Compound(lhs.into(), compound_op, rhs.into()),
-                        span: self.record_span(start),
-                    };
+                    ExprKind::Compound(lhs.into(), compound_op, rhs.into())
                 }
                 LParen => {
                     let args = self.parse_tupled_exprs();
-                    lhs = Expr {
-                        kind: ExprKind::Call(lhs.into(), args),
-                        span: self.record_span(start),
-                    };
+                    ExprKind::Call(lhs.into(), args)
                 }
                 Eq => {
                     let rhs = self.parse_pratt(this_prec);
-                    lhs = Expr {
-                        kind: ExprKind::Assign(lhs.into(), rhs.into()),
-                        span: self.record_span(start),
-                    }
+                    ExprKind::Assign(lhs.into(), rhs.into())
                 }
                 k => panic!("unsupported token {k} while parsing expression"),
-            }
+            };
+
+            let span = self.record_span(start);
+            lhs = Expr { kind, span }
         }
 
         lhs
@@ -297,30 +297,7 @@ impl Parser<'_> {
     }
 
     pub(crate) fn parse_expr(&mut self) -> Expr {
-        let start_token = self.token();
-
-        let expr = self.parse_pratt(Prec::Lowest);
-
-        let suf_token = self.token(); // parse extra suffix
-        match suf_token.kind {
-            k @ (DotDot | DotDotEq) => {
-                self.advance();
-
-                let range_kind = if k == DotDot {
-                    RangeKind::HalfOpen
-                } else {
-                    RangeKind::Closed
-                };
-
-                let rhs = self.try_parse_expr();
-
-                Expr {
-                    kind: ExprKind::Range(Some(expr.into()), rhs, range_kind),
-                    span: self.record_span(start_token.start),
-                }
-            }
-            _ => expr,
-        }
+        self.parse_pratt(Prec::Lowest)
     }
 }
 
