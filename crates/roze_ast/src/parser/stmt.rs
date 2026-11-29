@@ -149,7 +149,7 @@ impl Parser<'_> {
                 let ty = Box::new(self.parse_ty_pat());
 
                 self.expect(Eq);
-                let val = Box::new(self.parse_expr());
+                let val = self.parse_expr();
 
                 self.expect(Semi);
                 ItemKind::Local(Box::new(LocalItem {
@@ -227,7 +227,7 @@ impl Parser<'_> {
                 };
 
                 let val = if self.check(Eq) {
-                    Some(Box::new(self.parse_expr()))
+                    Some(self.parse_expr())
                 } else {
                     None
                 };

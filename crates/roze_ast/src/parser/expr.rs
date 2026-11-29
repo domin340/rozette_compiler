@@ -40,7 +40,7 @@ impl Prec {
 impl Parser<'_> {
     fn parse_tupled_exprs(&mut self) -> ThinVec<Box<Expr>> {
         debug_assert_eq!(self.prev.kind, LParen);
-        self.parse_terminated(Comma, RParen, |it| Box::new(it.parse_expr()))
+        self.parse_terminated(Comma, RParen, Self::parse_expr)
     }
 
     /// Parses an expression that only be followed after a label.
@@ -55,7 +55,7 @@ impl Parser<'_> {
         }
     }
 
-    pub(crate) fn parse_lhs_atomic(&mut self) -> Expr {
+    pub(crate) fn parse_lhs_atomic(&mut self) -> Box<Expr> {
         let token = self.token();
         let kind = match token.kind {
             unary @ (Minus | Exclamation) => {
@@ -78,16 +78,16 @@ impl Parser<'_> {
             }
             If => {
                 self.advance();
-                let cond = Box::new(self.parse_expr());
+                let cond = self.parse_expr();
                 let blk = self.parse_stmt_block();
 
                 let else_expr = if self.check(Else) {
-                    Some(Box::new(self.parse_expr()))
+                    Some(self.parse_expr())
                 } else {
                     None
                 };
 
-                ExprKind::If(cond.into(), blk.into(), else_expr.into())
+                ExprKind::If(cond, blk.into(), else_expr)
             }
             // rn, assume it's a block
             LCurly => ExprKind::Block(None, self.parse_stmt_block().into()),
@@ -148,7 +148,7 @@ impl Parser<'_> {
         };
 
         let span = self.record_span(token.start);
-        Expr { kind, span }
+        Box::new(Expr { kind, span })
     }
 
     pub(crate) fn can_begin_expr(&self) -> bool {
@@ -182,7 +182,7 @@ impl Parser<'_> {
         debug_assert_eq!(self.prev.kind, For);
         let pat = Box::new(self.parse_pat());
         self.expect(In);
-        let iter = Box::new(self.parse_expr());
+        let iter = self.parse_expr();
         let blk = self.parse_stmt_block();
 
         let for_loop = ForLoop {
@@ -195,30 +195,30 @@ impl Parser<'_> {
         ExprKind::For(Box::new(for_loop))
     }
 
-    pub(crate) fn parse_expr_in_prec(&mut self, min_prec: Prec) -> Expr {
+    pub(crate) fn parse_expr_in_prec(&mut self, min_prec: Prec) -> Box<Expr> {
         let start_token = self.token();
 
         let mut lhs = match start_token.kind {
             Return => {
                 self.advance();
-                return Expr {
+                return Box::new(Expr {
                     kind: ExprKind::Ret(self.try_parse_expr()),
                     span: self.record_span(start_token.start),
-                };
+                });
             }
             Break => {
                 self.advance();
-                return Expr {
+                return Box::new(Expr {
                     kind: ExprKind::Break(self.try_parse_label(), self.try_parse_expr()),
                     span: self.record_span(start_token.start),
-                };
+                });
             }
             Continue => {
                 self.advance();
-                return Expr {
+                return Box::new(Expr {
                     kind: ExprKind::Continue(self.try_parse_label()),
                     span: self.record_span(start_token.start),
-                };
+                });
             }
             _ => self.parse_lhs_atomic(),
         };
@@ -250,7 +250,7 @@ impl Parser<'_> {
                     };
 
                     let rhs = self.parse_expr_in_prec(this_prec);
-                    ExprKind::Binary(lhs.into(), bin_op, rhs.into())
+                    ExprKind::Binary(lhs.into(), bin_op, rhs)
                 }
                 k @ (DotDot | DotDotEq) => {
                     let range_kind = match k {
@@ -262,10 +262,10 @@ impl Parser<'_> {
                     let rhs = self.try_parse_expr();
 
                     // Nothing comes after `Range`, because of `try_parse_expr` above.
-                    return Expr {
-                        kind: ExprKind::Range(Some(lhs.into()), rhs, range_kind),
+                    return Box::new(Expr {
+                        kind: ExprKind::Range(Some(lhs), rhs, range_kind),
                         span: self.record_span(start_token.start),
-                    };
+                    });
                 }
                 k @ (PlusEq | MinusEq | AsteriskEq | SlashEq | PercentEq) => {
                     let compound_op = match k {
@@ -278,21 +278,21 @@ impl Parser<'_> {
                     };
 
                     let rhs = self.parse_expr_in_prec(this_prec);
-                    ExprKind::Compound(lhs.into(), compound_op, rhs.into())
+                    ExprKind::Compound(lhs, compound_op, rhs)
                 }
                 LParen => {
                     let args = self.parse_tupled_exprs();
-                    ExprKind::Call(lhs.into(), args)
+                    ExprKind::Call(lhs, args)
                 }
                 Eq => {
                     let rhs = self.parse_expr_in_prec(this_prec);
-                    ExprKind::Assign(lhs.into(), rhs.into())
+                    ExprKind::Assign(lhs, rhs)
                 }
                 k => panic!("unsupported token {k} while parsing expression"),
             };
 
             let span = self.record_span(start_token.start);
-            lhs = Expr { kind, span }
+            lhs = Box::new(Expr { kind, span });
         }
 
         lhs
@@ -330,7 +330,7 @@ impl Parser<'_> {
         }
     }
 
-    pub(crate) fn parse_expr(&mut self) -> Expr {
+    pub(crate) fn parse_expr(&mut self) -> Box<Expr> {
         self.parse_expr_in_prec(Prec::Lowest)
     }
 }
