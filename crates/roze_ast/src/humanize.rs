@@ -258,7 +258,17 @@ fn expr<S: Spacer>(f: &mut Formatter, c: S, e: &Expr) -> FResult {
 
             Ok(())
         }),
-        ExprKind::Block(blk_expr) => stmt_blk(f, c, blk_expr),
+        ExprKind::Block(blk_label, blk_expr) => {
+            if let Some(blk_label) = blk_label {
+                blk(f, c, "BlockExpr", |f, c| {
+                    label(f, blk_label)?;
+                    c.nl(f)?;
+                    stmt_blk(f, c, blk_expr)
+                })
+            } else {
+                stmt_blk(f, c, blk_expr)
+            }
+        }
         ExprKind::If(cond, cond_blk, else_expr) => blk(f, c, "If", |f, c| {
             expr(f, c, cond)?;
             c.nl(f)?;
