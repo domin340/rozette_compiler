@@ -24,12 +24,10 @@ unsafe impl Key for Symbol {
 }
 
 impl Symbol {
-    #[inline]
     pub fn intern(s: &str) -> Self {
         G_INTERNER.with_borrow_mut(|v| v.get_or_intern(s))
     }
 
-    #[inline]
     pub fn as_str(&self) -> &'static str {
         G_INTERNER.with_borrow(|v| unsafe { std::mem::transmute::<&str, &str>(v.resolve(self)) })
     }
@@ -52,9 +50,8 @@ symbols! {
         mod
         pub
         for
-        true
-        false
         loop
+        true
         false
         const
         break
