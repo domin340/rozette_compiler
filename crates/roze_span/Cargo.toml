@@ -5,3 +5,4 @@ edition = "2024"
 
 [dependencies]
 lasso = "0.7.3"
+roze_proc_macros = { version = "0.1.0", path = "../roze_proc_macros" }
