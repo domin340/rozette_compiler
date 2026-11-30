@@ -26,6 +26,8 @@ pub enum TokenKind {
     NewLine,
     /// `_`
     Underscore,
+    /// <symbol>
+    SymbolName,
     /// <ident>
     Ident,
     /// `return`
