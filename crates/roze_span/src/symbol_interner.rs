@@ -10,12 +10,11 @@ pub struct Symbol(u32);
 
 unsafe impl Key for Symbol {
     fn try_from_usize(int: usize) -> Option<Self> {
-        assert!(
-            int <= u32::MAX as usize,
-            "Interner only allows up to {} interned symbols",
-            u32::MAX,
-        );
-        Some(Self(int as u32))
+        if int > u32::MAX as usize {
+            None
+        } else {
+            Some(Self(int as u32))
+        }
     }
 
     fn into_usize(self) -> usize {
