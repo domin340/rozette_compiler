@@ -122,10 +122,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "roze_proc_macros"
+version = "0.1.0"
+
+[[package]]
 name = "roze_span"
 version = "0.1.0"
 dependencies = [
  "lasso",
+ "roze_proc_macros",
 ]
 
 [[package]]
