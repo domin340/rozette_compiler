@@ -3,6 +3,7 @@
 //! This way the interner can be used across the program.
 
 use lasso::{Key, Rodeo};
+use roze_proc_macros::symbols;
 use std::cell::RefCell;
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq)]
@@ -35,5 +36,31 @@ impl Symbol {
 }
 
 thread_local! {
-    static G_INTERNER: RefCell<Rodeo<Symbol>> = RefCell::new(Rodeo::new());
+    static G_INTERNER: RefCell<Rodeo<Symbol>> = RefCell::new(Rodeo::from_iter(&SYMBOLS));
+}
+
+symbols! {
+    keywords {
+        _
+        as
+        fn
+        in
+        if
+        let
+        mut
+        use
+        mod
+        pub
+        for
+        true
+        false
+        loop
+        false
+        const
+        break
+        while
+        return
+        static
+        continue
+    }
 }
