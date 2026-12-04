@@ -94,10 +94,6 @@ pub enum TokenKind {
     Str { closed: bool },
     /// <lifetime>
     Lifetime { invalid: bool },
-    /// `true`
-    True,
-    /// `false`
-    False,
     /// `\n`
     NewLine,
     /// `{0}`
