@@ -22,8 +22,12 @@ impl std::ops::Index<Span> for str {
 }
 
 impl Span {
-    pub const fn new(start: u32, end: u32) -> Span {
+    pub const fn new(start: u32, end: u32) -> Self {
         Span { start, end }
+    }
+
+    pub const fn dummy() -> Self {
+        Self::new(u32::MAX, u32::MAX)
     }
 }
 
@@ -242,4 +246,128 @@ pub fn cook_tokens(s: &str /* error emitter struct here */) -> Vec<Token> {
     }
 
     cooked
+}
+
+pub struct TokenStream {
+    tokens: Vec<Token>,
+    index: usize,
+}
+
+impl TokenStream {
+    pub fn new(s: &str) -> Self {
+        let tokens = cook_tokens(s);
+        Self { tokens, index: 0 }
+    }
+
+    /// Returns the [`Token`] behind the `n` index, if one is invalid, returns the `eof`
+    pub fn get_or_eof(&self, n: usize) -> Token {
+        self.tokens.get(n).unwrap_or(&self.get_eof()).clone()
+    }
+
+    /// Returns `index` of the Stream
+    pub fn index(&self) -> usize {
+        self.index
+    }
+
+    /// Returns the amount of tokens including the `eof`
+    pub fn count(&self) -> usize {
+        self.tokens.len() - 1
+    }
+
+    /// Returns the `eof` from tokens
+    pub fn get_eof(&self) -> Token {
+        self.tokens.last().unwrap().clone()
+    }
+
+    /// Returns the [`Token`] behind the current `index`
+    pub fn cur(&self) -> Token {
+        self.tokens[self.index].clone()
+    }
+
+    /// Returns the previous [`Token`] from the Stream
+    pub fn prev(&self) -> Token {
+        self.tokens[self.index - 1].clone()
+    }
+
+    /// Returns the nth [`Token`] in the Stream.
+    /// Index 0 corresponds to the current token
+    pub fn n(&self, n: usize) -> Token {
+        self.get_or_eof(self.index.saturating_add(n))
+    }
+
+    /// Bumps the Stream by 1
+    pub fn advance(&mut self) {
+        self.index = self.index.saturating_add(1).min(self.count())
+    }
+
+    /// Skips `n` amount of tokens in the Stream
+    pub fn skip(&mut self, n: usize) {
+        self.index = self.index.saturating_add(n).min(self.count());
+    }
+
+    /// Bumps the Stream and returns the [`Token`] that had been bumped
+    pub fn bump(&mut self) -> Token {
+        let token = self.cur();
+        self.advance();
+        token
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::token_stream::{Span, Token, TokenKind, TokenStream};
+
+    #[test]
+    fn token_stream_peek_and_advance() {
+        let mut s = TokenStream::new("&& || ..");
+        let amper_amper = Token {
+            kind: TokenKind::AmperAmper,
+            span: Span::new(0, 2),
+        };
+        let pipe_pipe = Token {
+            kind: TokenKind::PipePipe,
+            span: Span::new(3, 5),
+        };
+        let dot_dot = Token {
+            kind: TokenKind::DotDot,
+            span: Span::new(6, 8),
+        };
+        let eof = Token {
+            kind: TokenKind::Eof,
+            span: Span::new(8, 8),
+        };
+
+        assert_eq!(3, s.count());
+
+        assert_eq!(0, s.index());
+        assert_eq!(amper_amper.clone(), s.cur());
+        assert_eq!(amper_amper.clone(), s.n(0));
+        assert_eq!(pipe_pipe.clone(), s.n(1));
+        assert_eq!(eof.clone(), s.n(3));
+        assert_eq!(eof.clone(), s.get_eof());
+        assert_eq!(pipe_pipe.clone(), s.get_or_eof(1));
+        assert_eq!(eof.clone(), s.get_or_eof(6));
+
+        assert_eq!(amper_amper.clone(), s.bump());
+        assert_eq!(1, s.index());
+        assert_eq!(amper_amper.clone(), s.prev());
+        assert_eq!(pipe_pipe.clone(), s.cur());
+        assert_eq!(dot_dot.clone(), s.n(1));
+
+        s.skip(1);
+        assert_eq!(dot_dot.clone(), s.cur());
+        s.skip(10);
+        assert_eq!(3, s.index());
+    }
+
+    #[test]
+    #[should_panic]
+    fn token_stream_panic_when_calling_prev_on_no_bumped() {
+        let s = TokenStream::new("");
+        let eof = Token {
+            kind: TokenKind::Eof,
+            span: Span::dummy(),
+        };
+        assert_eq!(eof, s.prev());
+    }
 }
