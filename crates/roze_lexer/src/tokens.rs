@@ -12,8 +12,6 @@ pub enum CommentKind {
 
 #[derive(displaydoc::Display, Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TokenKind {
-    /// `{0}`
-    Comment(CommentKind),
     /// <eof>
     Eof,
     /// <invalid>
@@ -22,22 +20,20 @@ pub enum TokenKind {
     Semi,
     /// `,`
     Comma,
-    /// `\n`
-    NewLine,
-    /// `_`
-    Underscore,
-    /// <symbol>
-    SymbolName,
-    /// <num>
-    Num,
-    /// <str>
-    Str { closed: bool },
-    /// <lifetime>
-    Lifetime { invalid: bool },
-    /// `true`
-    True,
-    /// `false`
-    False,
+    /// `!`
+    Exclamation,
+    /// `.`
+    Dot,
+    /// `..`
+    DotDot,
+    /// `..=`
+    DotDotEq,
+    /// `:`
+    Colon,
+    /// `::`
+    ColonColon,
+    /// `->`
+    Arrow,
     /// `=`
     Eq,
     /// `==`
@@ -52,6 +48,10 @@ pub enum TokenKind {
     Gt,
     /// `>=`
     GtEq,
+    /// `&&`
+    AmperAmper,
+    /// `||`
+    PipePipe,
     /// `*`
     Asterisk,
     /// `/`
@@ -72,12 +72,8 @@ pub enum TokenKind {
     MinusEq,
     /// `%=`
     PercentEq,
-    /// `!`
-    Exclamation,
-    /// `||`
-    PipePipe,
-    /// `&&`
-    AmperAmper,
+    /// `_`
+    Underscore,
     /// `(`
     LParen,
     /// `)`
@@ -90,18 +86,22 @@ pub enum TokenKind {
     LBracket,
     /// `]`
     RBracket,
-    /// `:`
-    Colon,
-    /// `->`
-    Arrow,
-    /// `::`
-    ColonColon,
-    /// `.`
-    Dot,
-    /// `..`
-    DotDot,
-    /// `..=`
-    DotDotEq,
+    /// <symbol>
+    SymbolName,
+    /// <num>
+    Num,
+    /// <str>
+    Str { closed: bool },
+    /// <lifetime>
+    Lifetime { invalid: bool },
+    /// `true`
+    True,
+    /// `false`
+    False,
+    /// `\n`
+    NewLine,
+    /// `{0}`
+    Comment(CommentKind),
 }
 
 /// Token {{ kind: {kind}, start: {start}, end: {end} }}
