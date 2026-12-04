@@ -1,10 +1,7 @@
 mod tokens;
 
 use std::str::Chars;
-pub use tokens::{
-    CommentKind, Token, TokenKind, classify_ident, is_ident_continue, is_ident_start,
-};
-use unicode_ident::is_xid_continue;
+pub use tokens::{CommentKind, Token, TokenKind, is_ident_continue, is_ident_start};
 
 pub const EOF: char = '\0';
 
@@ -316,8 +313,14 @@ impl<'source> Lexer<'source> {
             '"' => self.string(),
             c if is_ident_start(c) => {
                 self.eat_ident_continue();
-                let s = &self.s[start..self.pos()];
-                classify_ident(s)
+
+                // check whether the first character is underscore,
+                // ensure that in the `eat_ident_continue` method the index hasn't incremented.
+                if c == '_' && (self.pos() - start == 1) {
+                    TokenKind::Underscore
+                } else {
+                    TokenKind::SymbolName
+                }
             }
             _ => TokenKind::Invalid,
         };
@@ -368,6 +371,14 @@ mod tests {
             ],
             lex(r#""hello world \' \"" "
 hello world" ""#),
+        );
+    }
+
+    #[test]
+    fn underscore() {
+        assert_eq!(
+            vec![token(Underscore, 0, 1), token(SymbolName, 2, 4),],
+            lex("_ _h"),
         );
     }
 

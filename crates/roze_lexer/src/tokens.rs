@@ -28,44 +28,6 @@ pub enum TokenKind {
     Underscore,
     /// <symbol>
     SymbolName,
-    /// <ident>
-    Ident,
-    /// `return`
-    Return,
-    /// `let`
-    Let,
-    /// `mut`
-    Mut,
-    /// `use`
-    Use,
-    /// `const`
-    Const,
-    /// `break`
-    Break,
-    /// `static`
-    Static,
-    /// `continue`
-    Continue,
-    /// `mod`
-    Mod,
-    /// `as`
-    As,
-    /// `fn`
-    Fn,
-    /// `pub`
-    Pub,
-    /// `for`
-    For,
-    /// `loop`
-    Loop,
-    /// `while`
-    While,
-    /// `in`
-    In,
-    /// `if`
-    If,
-    /// `else`
-    Else,
     /// <num>
     Num,
     /// <str>
@@ -164,48 +126,4 @@ pub fn is_ident_start(c: char) -> bool {
 
 pub fn is_ident_continue(c: char) -> bool {
     unicode_ident::is_xid_continue(c) || c == '_'
-}
-
-pub fn classify_ident(s: &str) -> TokenKind {
-    use TokenKind::*;
-
-    match s.len() {
-        1 if s == "_" => TokenKind::Underscore,
-        2 => match s {
-            "as" => As,
-            "fn" => Fn,
-            "in" => In,
-            "if" => If,
-            _ => Ident,
-        },
-        3 => match s {
-            "let" => Let,
-            "mut" => Mut,
-            "use" => Use,
-            "mod" => Mod,
-            "pub" => Pub,
-            "for" => For,
-            _ => Ident,
-        },
-        4 => match s {
-            "true" => True,
-            "else" => Else,
-            "loop" => Loop,
-            _ => Ident,
-        },
-        5 => match s {
-            "false" => False,
-            "const" => Const,
-            "break" => Break,
-            "while" => While,
-            _ => Ident,
-        },
-        6 => match s {
-            "return" => Return,
-            "static" => Static,
-            _ => Ident,
-        },
-        8 if s == "continue" => Continue,
-        _ => Ident,
-    }
 }
