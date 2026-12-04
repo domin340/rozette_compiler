@@ -154,7 +154,7 @@ fn intern_raw_token(s: &str, t: &RawToken) -> Symbol {
     Symbol::intern(&s[t.start as usize..t.end as usize])
 }
 
-pub fn cook_tokens(s: &str /* error emitter struct here */) -> Vec<Token> {
+pub fn bake(s: &str /* error emitter struct here */) -> Vec<Token> {
     let mut lexer = Lexer::new(s);
 
     let mut cooked: Vec<Token> = vec![];
@@ -254,8 +254,9 @@ pub struct TokenStream {
 }
 
 impl TokenStream {
+    /// NOTE: This function might need to accept and pass `diag` later to `bake`
     pub fn new(s: &str) -> Self {
-        let tokens = cook_tokens(s);
+        let tokens = bake(s);
         Self { tokens, index: 0 }
     }
 
