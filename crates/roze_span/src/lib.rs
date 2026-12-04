@@ -1,6 +1,6 @@
 mod symbol_interner;
 
-pub use symbol_interner::{Symbol, kws};
+pub use symbol_interner::{Symbol, kw};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Span {
