@@ -29,15 +29,15 @@ pub fn symbols(input: TokenStream) -> TokenStream {
         .collect();
 
     let items: String = kw.iter().chain(&rest).map(|s| format!("{s:?},")).collect();
-    let consts: String = kw
-        .iter()
-        .enumerate()
-        .map(|(i, k)| format!("pub const {}: u32 = {i};", k.to_uppercase()))
-        .collect();
+
+    let kw_array_elements = (0..kw.len())
+        .map(|idx| format!("Symbol({idx})"))
+        .collect::<Vec<String>>()
+        .join(",");
 
     format!(
         "pub static SYMBOLS: [&str; {}] = [{items}];
-         pub mod kws {{ {consts} pub const COUNT: u32 = {}; }}",
+        pub static KEYWORD_ARRAY: [Symbol; {}] = [{kw_array_elements}];",
         kw.len() + rest.len(),
         kw.len()
     )
