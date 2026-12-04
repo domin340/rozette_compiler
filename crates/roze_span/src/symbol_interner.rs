@@ -24,6 +24,11 @@ unsafe impl Key for Symbol {
 }
 
 impl Symbol {
+    /// Returns the inner id of the Symbol.
+    pub fn id(self) -> u32 {
+        self.0
+    }
+
     pub fn intern(s: &str) -> Self {
         G_INTERNER.with_borrow_mut(|v| v.get_or_intern(s))
     }
@@ -39,7 +44,6 @@ thread_local! {
 
 symbols! {
     keywords {
-        _
         as
         fn
         in

@@ -30,14 +30,16 @@ pub fn symbols(input: TokenStream) -> TokenStream {
 
     let items: String = kw.iter().chain(&rest).map(|s| format!("{s:?},")).collect();
 
-    let kw_array_elements = (0..kw.len())
-        .map(|idx| format!("Symbol({idx})"))
-        .collect::<Vec<String>>()
-        .join(",");
+    let kw_constants = kw
+        .iter()
+        .enumerate()
+        .map(|(idx, name)| format!("pub const {}: u32 = {idx};", name.to_uppercase()))
+        .collect::<Vec<_>>()
+        .join("\n");
 
     format!(
         "pub static SYMBOLS: [&str; {}] = [{items}];
-        pub static KEYWORD_ARRAY: [Symbol; {}] = [{kw_array_elements}];",
+        pub mod kw {{ {kw_constants} pub const COUNT: usize = {}; }}",
         kw.len() + rest.len(),
         kw.len()
     )
