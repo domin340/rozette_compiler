@@ -160,6 +160,11 @@ pub fn cook_tokens(s: &str /* error emitter struct here */) -> Vec<Token> {
         let token = lexer.next_token();
 
         let cooked_kind = match token.kind {
+            RawKind::Comment(_) | RawKind::NewLine => {
+                // For now, ignore the comments and new lines.
+                // Those tokens are important for the Trivia and not general parsing.
+                continue;
+            }
             RawKind::Str { closed } => {
                 /* check the Str token and return new */
                 if !closed {
@@ -187,9 +192,45 @@ pub fn cook_tokens(s: &str /* error emitter struct here */) -> Vec<Token> {
                 is_eof = true;
                 TokenKind::Eof
             }
+            RawKind::Num => {
+                let sym = intern_raw_token(s, &token);
+                TokenKind::Literal(Lit::Num(sym))
+            }
             RawKind::Semi => TokenKind::Semi,
             RawKind::Comma => TokenKind::Comma,
-            _ => todo!(),
+            RawKind::Invalid => TokenKind::Invalid,
+            RawKind::Exclamation => TokenKind::Exclamation,
+            RawKind::Dot => TokenKind::Dot,
+            RawKind::DotDot => TokenKind::DotDot,
+            RawKind::DotDotEq => TokenKind::DotDotEq,
+            RawKind::Colon => TokenKind::Colon,
+            RawKind::ColonColon => TokenKind::ColonColon,
+            RawKind::Arrow => TokenKind::Arrow,
+            RawKind::Eq => TokenKind::Eq,
+            RawKind::EqEq => TokenKind::EqEq,
+            RawKind::NotEq => TokenKind::NotEq,
+            RawKind::Lt => TokenKind::Lt,
+            RawKind::LtEq => TokenKind::LtEq,
+            RawKind::Gt => TokenKind::Gt,
+            RawKind::GtEq => TokenKind::GtEq,
+            RawKind::AmperAmper => TokenKind::AmperAmper,
+            RawKind::PipePipe => TokenKind::PipePipe,
+            RawKind::Asterisk => TokenKind::BinOp(TokenBinOp::Asterisk),
+            RawKind::Slash => TokenKind::BinOp(TokenBinOp::Slash),
+            RawKind::Plus => TokenKind::BinOp(TokenBinOp::Plus),
+            RawKind::Minus => TokenKind::BinOp(TokenBinOp::Minus),
+            RawKind::Percent => TokenKind::BinOp(TokenBinOp::Percent),
+            RawKind::AsteriskEq => TokenKind::Compound(TokenBinOp::Asterisk),
+            RawKind::SlashEq => TokenKind::Compound(TokenBinOp::Slash),
+            RawKind::PlusEq => TokenKind::Compound(TokenBinOp::Plus),
+            RawKind::MinusEq => TokenKind::Compound(TokenBinOp::Minus),
+            RawKind::PercentEq => TokenKind::Compound(TokenBinOp::Percent),
+            RawKind::LParen => TokenKind::DelimStart(Delimiter::Paren),
+            RawKind::LBracket => TokenKind::DelimStart(Delimiter::Bracket),
+            RawKind::LCurly => TokenKind::DelimStart(Delimiter::Brace),
+            RawKind::RParen => TokenKind::DelimEnd(Delimiter::Paren),
+            RawKind::RBracket => TokenKind::DelimEnd(Delimiter::Bracket),
+            RawKind::RCurly => TokenKind::DelimEnd(Delimiter::Brace),
         };
 
         let token = Token {
